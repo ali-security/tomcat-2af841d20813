@@ -142,8 +142,15 @@ public class TestRewriteValve extends TomcatBaseTest {
     public void testRedirectQueryStringRemove() throws Exception {
         // A trailing '?' removes the original query string and is not
         // included in the redirect
-        doTestRedirect("RewriteRule ^/from/a$ /to/b? [R]", "/redirect/from/a?je=2",
-                "/redirect/to/b", 302);
+        // Disable the following of redirects for this test only
+        boolean originalValue = HttpURLConnection.getFollowRedirects();
+        HttpURLConnection.setFollowRedirects(false);
+        try {
+            doTestRedirect("RewriteRule ^/from/a$ /to/b? [R]", "/redirect/from/a?je=2",
+                    "/redirect/to/b", 302);
+        } finally {
+            HttpURLConnection.setFollowRedirects(originalValue);
+        }
     }
 
     @Test
@@ -240,8 +247,7 @@ public class TestRewriteValve extends TomcatBaseTest {
         tomcat.start();
 
         ByteChunk res = new ByteChunk();
-        int rc = methodUrl("http://localhost:" + getPort() + "/c/x", res, DEFAULT_CLIENT_TIMEOUT_MS, null, null,
-                "GET");
+        int rc = getUrl("http://localhost:" + getPort() + "/c/x", res, null);
         res.setCharset(StandardCharsets.UTF_8);
 
         // Rewriting must stop after a bounded number of rounds and the
